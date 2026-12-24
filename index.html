@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Simulasi nelayan dan penambang di pulau tropis Indonesia."><title>PisMine</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./extras.css?v=3">
+<script>
+(function(){
+  try{localStorage.setItem('__pm_probe','1');localStorage.removeItem('__pm_probe');return;}catch(e){}
+  function install(name){
+    var mem={},shim={
+      getItem:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null;},
+      setItem:function(k,v){mem[k]=String(v);},
+      removeItem:function(k){delete mem[k];},
+      clear:function(){mem={};},
+      key:function(i){var ks=Object.keys(mem);return i<ks.length?ks[i]:null;}
+    };
+    Object.defineProperty(shim,'length',{get:function(){return Object.keys(mem).length;}});
+    try{Object.defineProperty(window,name,{get:function(){return shim;},configurable:true});}catch(e){}
+  }
+  install('localStorage');install('sessionStorage');
+})();
+</script>
+</head>
+<body>
+<div class="loading" id="loading"><strong>PisMine</strong><p id="loadTip">Tip: tunggu ikan menyambar sebelum menarik.</p><progress id="loadProgress" max="100" value="10"></progress><span id="loadNumber">10%</span></div>
+<div class="app" id="app">
+<header class="top"><div class="brand"><div class="logo" data-icon="anchor"></div><div><h1>PisMine</h1><p class="eyebrow edition">Edisi Nusantara</p></div></div><div class="world-name eyebrow"><i class="dot"></i> Pulau Nusantara</div><div class="clock"><span data-icon="sun"></span><div><span id="clock">08:20</span><small id="daylight">Pagi cerah</small></div><button class="settings" id="hudEye" aria-label="Tampilkan atau sembunyikan HUD">HUD</button><button class="settings" data-open="settings" aria-label="Grafik dan akun">Menu</button></div></header>
+<main class="world" id="world" aria-label="Dunia 3D Pulau Nusantara">
+<aside class="stats glass"><div class="wallet"><div class="badge" data-icon="coin"></div><div><p class="eyebrow">Dompet</p><strong id="money">Rp 150</strong></div></div>
+<div class="stat"><span>Memancing <b id="fl"></b></span><div class="track"><i id="fx"></i></div></div><div class="stat"><span>Menambang <b id="ml"></b></span><div class="track"><i id="mx"></i></div></div><div class="stat"><span>Energi <b id="energy"></b></span><div class="track"><i id="en"></i></div></div><div class="statsline" id="statDetail"></div><div class="pity" id="pity"><span id="fishPity"></span><span id="minePity"></span></div><div class="statsline" id="titleLine"></div></aside>
+<aside class="right"><div class="place glass"><span data-icon="compass"></span><span id="place">Dermaga Kelapa</span></div><button class="waypoint" id="waypoint" data-open="islands" aria-label="Buka peta dan pilih waypoint">Peta pulau</button><button class="quest glass" data-open="quest"><div class="quest-top"><span data-icon="scroll"></span><span class="eyebrow" id="qnum">Misi aktif &middot; 01</span></div><h2 id="qname">Tangkapan Pertama</h2><p class="goal"><span id="qgoal">Tangkap 3 ikan</span><b id="qprogress">0/3</b></p><div class="track"><i id="qb"></i></div></button>
+<canvas id="minimap" class="minimap glass" width="180" height="180" aria-label="Minimap" aria-hidden="true"></canvas>
+</aside>
+<div class="event-banner" id="eventBanner" hidden></div>
+<div class="bubble" id="bubble" hidden></div><div class="toast glass" id="toast" role="status" hidden></div>
+<div class="labels" id="labels"></div><div class="tap-field" id="tapField" hidden><button id="fishTap" class="fish-tap" type="button">1</button></div><div class="hint-wrap"><div id="mini" class="mini glass" hidden><strong id="miniTitle"></strong><div class="mini-track" id="miniTrack"><i id="miniGood"></i><b id="miniPerfect"></b><em id="miniNeedle"></em></div><div class="tap-meter" id="tapMeter" hidden><i id="tapTime"></i></div><small id="miniText" aria-live="polite"></small></div><button class="hint glass" id="action"><kbd>E</kbd><span id="hint">Lempar kail</span></button><div class="hint-sub" id="hintSub">Pancing di perairan dermaga</div></div>
+<div class="mobile"><div class="joy" id="joystick" aria-label="Joystick gerak"><div class="nub" id="nub"></div></div><div class="actions"><button id="touchAct">Aksi</button><button id="touchJump">Lompat</button><button id="touchBoat">Perahu</button></div></div>
+<p class="error glass" id="error" hidden></p>
+</main>
+<footer class="bottom"><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Gerak</span></div><nav aria-label="Menu permainan"><button class="tab" data-open="inventory"><span data-icon="bag"></span>Inventaris</button><button class="tab" data-open="quest"><span data-icon="scroll"></span>Misi</button><button class="tab" data-open="journal"><span data-icon="book"></span>Jurnal</button><button class="tab" data-open="shop"><span data-icon="shop"></span>Toko</button><button class="tab" data-open="chat"><span data-icon="book"></span>Chat</button></nav><div class="saved"><span data-icon="save"></span><span id="saveLabel">Tersimpan otomatis</span></div></footer>
+</div>
+<div class="fade" id="fade" hidden></div>
+<div class="login" id="login" hidden>
+  <form class="login-card glass" id="loginForm" autocomplete="off">
+    <div class="logo login-logo" data-icon="anchor"></div>
+    <h1>PisMine</h1>
+    <p class="eyebrow">Masuk atau daftar untuk mulai bermain.</p>
+    <div class="chips" id="loginTabs" role="tablist"><button type="button" class="chip on" data-auth="Player">Player</button><button type="button" class="chip" data-auth="Admin">Admin / Owner</button></div>
+    <div class="chips" id="playerModes"><button type="button" class="chip on" data-pmode="Login">Login</button><button type="button" class="chip" data-pmode="Register">Register</button></div>
+    <input id="loginUser" placeholder="Username (3-20 huruf, angka, atau _)" autocomplete="username" maxlength="20" required>
+    <input id="loginPass" type="password" placeholder="Password (8-72 karakter)" autocomplete="current-password" maxlength="72" required>
+    <input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="PIN 6 angka" autocomplete="off" hidden>
+    <input id="loginPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Konfirmasi PIN 6 angka" autocomplete="off" hidden>
+    <button class="buy" id="loginSubmit" type="submit">Login</button>
+    <p class="statsline" id="loginStatus" role="status"></p>
+    <p class="statsline" id="serverInfo"></p>
+    <div id="guestMigrate" class="footnote" hidden></div>
+  </form>
+</div>
+<dialog id="panel"><div class="dialog-head"><h2 id="panelTitle"></h2><button class="close" id="close" aria-label="Tutup">X</button></div><div class="dialog-body" id="panelBody"></div></dialog>
+<script async src="./three.min.js?v=3" id="threeCdn"></script>
+<script>
+window.addEventListener('error',function(e){
+  var t=e&&e.target;
+  if(t&&t.tagName==='SCRIPT'&&/game\d|extras|three\.min/.test(t.getAttribute('src')||'')){
+    var tip=document.getElementById('loadTip');
+    if(tip)tip.textContent='Berkas '+(t.getAttribute('src')||'').replace(/^\.\//,'')+' tidak dapat dimuat. Pastikan semua file berada satu folder dengan index.html.';
+  }
+},true);
+</script>
+<script src="./game1.js?v=3"></script>
+<script src="./game2.js?v=3"></script>
+<script src="./extras.js?v=3"></script>
+<script src="./extras2.js?v=3"></script>
+<script src="./game3.js?v=3"></script>
+<script src="./game4.js?v=3"></script>
+</body>
+</html>
