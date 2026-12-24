@@ -117,7 +117,7 @@ function adminPanel(body){
  const value=el=>clamp(Math.round(Number(el.value)||0),+el.min,+el.max);
  const btn=(parent,label,fn)=>parent.append(snippet(label,fn));
  const pickIsland=parent=>{const el=selectOf('Pulau',islandChoices());parent.append(el);return el;};
- let g=group('Reset data');btn(g,'Reset semua data',()=>{if(!rateOk('adminReset'))return;if(!confirm('Hapus semua progres PisMine?'))return;state=fresh();snapshot=null;localStorage.setItem(saveKey(),JSON.stringify(state));location.reload();});
+ let g=group('Reset data');btn(g,'Reset semua data',()=>{if(!rateOk('adminReset'))return;if(!confirm('Hapus semua progres PisMine?'))return;state=fresh();snapshot=null;try{localStorage.removeItem(saveKey()+':bak');}catch(e){}localStorage.setItem(saveKey(),JSON.stringify(state));location.reload();});
  g=group('Beri uang');const money=number(g,'Jumlah uang','',1);btn(g,'Tambah uang',()=>{state.money+=value(money);changed('Uang ditambahkan.');});
  g=group('Beri item');const kind=selectOf('Kategori item',[['Fish','Ikan'],['Minerals','Mineral']]),item=selectOf('Nama item',[]);g.append(kind,item);const qty=number(g,'Jumlah item',1,1,9999);const options=()=>item.replaceChildren(...(kind.value==='Fish'?fish:minerals).map((it,i)=>new Option(it.name,i)));kind.onchange=options;options();btn(g,'Beri item',()=>{const it=(kind.value==='Fish'?fish:minerals)[+item.value];put({...it,kind:kind.value,size:sizes[0],kg:kind.value==='Fish'?1:0,price:it.base},value(qty));changed('Item diberikan.');});
  g=group('Set level');const f=number(g,'Level memancing',state.f.level,1,99),m=number(g,'Level menambang',state.m.level,1,99);btn(g,'Set level',()=>{state.f={level:value(f),xp:0};state.m={level:value(m),xp:0};changed('Level di-set.');});

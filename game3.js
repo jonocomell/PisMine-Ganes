@@ -7,7 +7,7 @@ const openedAt=performance.now(),tips=['Cari dermaga untuk melempar kail.','Ketu
 const loadingProgress=setInterval(()=>{const passed=performance.now()-openedAt;loadPercent(Math.min(92,10+Math.floor(passed/75)),tips[Math.floor(passed/1900)%tips.length]);},180);
 
 /* ---------- Login wajib ---------- */
-const OWNER={username:'gonzdev',pin:'030107',title:'Creator'};
+const OWNER={username:'gonzdev',pin:'030107',title:'Owner'};
 function ensureOwnerAccount(){
   const accounts=readLocal(accountsKey,{});
   const salt=accounts[OWNER.username]?.salt||makeSalt();
@@ -50,7 +50,7 @@ $('playerModes').addEventListener('click',e=>{const b=e.target.closest('[data-pm
 function validUsername(id){return /^[a-z0-9_]{3,20}$/.test(id);}
 function startSession(id,flashMsg){
   profile=id;localStorage.setItem(profileKey,JSON.stringify(id));try{localStorage.setItem(lastAccountKey,id);}catch{}
-  state=migrate(readLocal(`${key}:${id}`,{}));
+  {const loaded=loadSave(id);state=loaded.state;if(loaded.recovered){flashMsg=(flashMsg?flashMsg+' ':'')+'Simpananmu dipulihkan dari cadangan otomatis.';}lastBackupAt=0;}
   const accNow=readLocal(accountsKey,{})[id]||{};
   if(accNow.isOwner){state.titles??={unlocked:['Pendatang'],active:'Pendatang'};if(!state.titles.unlocked.includes('Creator'))state.titles.unlocked.push('Creator');state.titles.active='Creator';}
   setFlash(flashMsg);
@@ -156,19 +156,25 @@ function resize(){camera.aspect=world.clientWidth/Math.max(1,world.clientHeight)
 resize();window.addEventListener('resize',resize);
 scene.background=new T.Color('#90dced');scene.fog=new T.Fog('#90dced',120,260);
 const hemi=new T.HemisphereLight(0xfff6dc,0x86a8b3,1.25),sun=new T.DirectionalLight(0xffefce,1.05);sun.position.set(-26,43,-34);scene.add(hemi,sun,sun.target);
-const box=new T.BoxGeometry(1,1,1),disk=new T.CylinderGeometry(.5,.5,1,40),log=new T.CylinderGeometry(.43,.5,1,7),orb=new T.SphereGeometry(.5,9,6),rockGeo=new T.SphereGeometry(.5,7,4);
+const box=new T.BoxGeometry(1,1,1),disk=new T.CylinderGeometry(.5,.5,1,40),log=new T.CylinderGeometry(.43,.5,1,7),orb=new T.SphereGeometry(.5,9,6),rockGeo=new T.SphereGeometry(.5,7,4),coneGeo=new T.ConeGeometry(.5,1,6),octaGeo=new T.OctahedronGeometry(.5,0);
 const mats=new Map();
 function mat(color,flat=false){const id=`${color}/${flat}`;if(!mats.has(id))mats.set(id,flat?new T.MeshBasicMaterial({color}):new T.MeshLambertMaterial({color}));return mats.get(id);}
 function shape(geo,color,x,y,z,w,h,d,parent=scene,flat=false){const o=new T.Mesh(geo,mat(color,flat));o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o;}
-const B=(...a)=>shape(box,...a), D=(...a)=>shape(disk,...a), O=(...a)=>shape(orb,...a), R=(...a)=>shape(rockGeo,...a);
+const B=(...a)=>shape(box,...a), D=(...a)=>shape(disk,...a), O=(...a)=>shape(orb,...a), R=(...a)=>shape(rockGeo,...a), Cn=(...a)=>shape(coneGeo,...a), Oc=(...a)=>shape(octaGeo,...a);
 function group(x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);scene.add(g);return g;}
 let seed=31415;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;}
 const coords=islandCoords;
-const land=coords.map(([x,z],i)=>({x,z,rx:i===0?20:i%3===0?12:11,rz:i===0?19:i%3===0?12:11,y:.66,name:islandNames[i],req:islandLevels[i],green:palettes[i][0]}));
+const islandShapes=[[26,24],[18,15],[15,18],[17,16],[16,19],[19,15],[15,17],[18,17],[16,16],[18,15],[15,18],[19,18]];
+const islandTheme=[
+ {beach:'#f4d39b',accent:'#3fb56b',deco:'palm'},{beach:'#ffe6c4',accent:'#ff8261',deco:'coral'},{beach:'#cdd3d2',accent:'#8fa3aa',deco:'spire'},
+ {beach:'#f1e3c8',accent:'#f6cc63',deco:'star'},{beach:'#e8f1fb',accent:'#a9d5ea',deco:'mist'},{beach:'#d9f4f2',accent:'#3fc7e0',deco:'wave'},
+ {beach:'#5a3a33',accent:'#ff7a3d',deco:'lava'},{beach:'#e2f3dc',accent:'#3ec28a',deco:'jade'},{beach:'#c9d0dd',accent:'#7fb0ff',deco:'storm'},
+ {beach:'#dff5f8',accent:'#7ee8ef',deco:'crystal'},{beach:'#4a4160',accent:'#9a6ad8',deco:'shadow'},{beach:'#fff0c4',accent:'#ffd76a',deco:'divine'}];
+const land=coords.map(([x,z],i)=>({x,z,rx:islandShapes[i][0],rz:islandShapes[i][1],y:.66,name:islandNames[i],req:islandLevels[i],green:palettes[i][0],accent:islandTheme[i].accent,beach:islandTheme[i].beach,deco:islandTheme[i].deco}));
 land.forEach((l,i)=>l.id=i);
 const solids=[],labels=[],labelPoint=new T.Vector3();
 function solid(x,z,wx,wz=wx){solids.push({x,z,wx,wz});}
-function label(text,x,y,z,island=false){const el=document.createElement('span');el.className='label'+(island?' island':'');el.textContent=text;$('labels').append(el);labels.push({el,x,y,z,island});return el;}
+function label(text,x,y,z,island=false,cls=''){const el=document.createElement('span');el.className='label'+(island?' island':'')+(cls?' '+cls:'');el.textContent=text;$('labels').append(el);const rec={el,x,y,z,island,cls,player:cls==='player'};labels.push(rec);return el;}
 const ell=(x,z,l)=>Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz);
 const islandAt=(x,z)=>land.find(l=>ell(x,z,l)<=.993);
 const dockAt=(x,z)=>land.find(l=>l.id===0?Math.abs(x)<=3.25&&z>=-33.5&&z<=-17.6:Math.abs(x-l.x)<=1.45&&z>=l.z+l.rz*0.72&&z<=l.z+l.rz+3.2);
@@ -180,7 +186,7 @@ for(let i=0;i<40;i++)O('#fff3d8',(rand()-.5)*260,26+rand()*52,-160-rand()*40,.21
 nightObjects.visible=false;lamps.visible=false;
 const water=B('#078da8',0,-.22,-60,315,.36,315,scene,true);
 const dockY=.91;
-for(const l of land){D('#56c7c4',l.x,-.055,l.z,l.rx*2.32,.08,l.rz*2.32,scene,true);D('#f4d39b',l.x,.3,l.z,l.rx*2,.68,l.rz*2);D(l.green,l.x,.53,l.z+1,l.rx*1.7,.26,l.rz*1.65);label(l.name,l.x,l.id?7:8,l.z,true);
+for(const l of land){D('#56c7c4',l.x,-.055,l.z,l.rx*2.32,.08,l.rz*2.32,scene,true);D(l.accent,l.x,-.02,l.z,l.rx*2.16,.06,l.rz*2.16,scene,true);D(l.beach,l.x,.3,l.z,l.rx*2,.68,l.rz*2);D(l.green,l.x,.53,l.z+1,l.rx*1.7,.26,l.rz*1.65);label(l.name,l.x,l.id?7:8,l.z,true);
  if(l.id){const z0=l.z+l.rz*0.72, n=Math.round((l.rz+3.2-l.rz*0.72)/.652);for(let i=0;i<n;i++)B(i%2?'#bd8650':'#d3a16c',l.x,dockY,z0+i*.652,2.9,.21,.58);for(const s of [-1,1]){B('#735245',l.x+s*1.45,.88,z0-1,.29,2.49,.29);B('#e5bb83',l.x+s*1.45,2.14,z0-1,.34,.12,.34);}}
 }
 const waves=[];
@@ -208,23 +214,89 @@ function hut(x,z,color,name){O('#ffce63',x-1.37,2.15,z-1.15,.16,.23,.16,lamps,tr
  const aw=B(color,0,2.31,-1.53,4.01,.14,1.12,h);aw.rotation.x=-.13;}
 hut(-5,3,'#6cb0a1','Joran Wayan');hut(1,6,'#d48b59','Pasar Sari');hut(7,4,'#d5ad55','Bekal dan Perahu Rani');hut(13,7,'#8b928a','Beliung Jaya');
 for(const l of land.slice(1)){hut(l.x-3.4,l.z-1,l.green,'Joran '+l.name.slice(6));hut(l.x+3.4,l.z-1,'#b5846e','Beliung '+l.name.slice(6));for(let j=0;j<4;j++)R(l.green,l.x-6+j*2,1.1,l.z-5,1.42,1.4,1.4);}
-function person(g,shirt,hat='#e5b967'){
- const limbs=[];const skin='#ba8054',pants='#284b56';
+function decorateIsland(l){
+ const dec=l.deco,g=group(l.x,0,l.z);
+ const mineX=l.rx*0.3,mineZ=l.rz*0.5;
+ for(let i=0;i<16;i++){
+  const a=i*2.399+0.8,rr=0.46+((i*37)%40)/100*0.42;
+  const x=Math.cos(a)*l.rx*rr,z=Math.sin(a)*l.rz*rr;
+  if(Math.hypot(x-mineX,z-mineZ)<5.5)continue;
+  if(Math.abs(x)<4.2&&z>l.rz*0.55)continue;
+  if(dec==='coral'){if(i%2)Cn('#ff9c8a',x,.55,z,1.05,1.5,1.05,g);else Oc('#ffd2a8',x,.8,z,.75,1.0,.75,g);}
+  else if(dec==='spire'){Cn('#9aa8ad',x,1.9+ (i%3)*.5,z,1.5,4.6+(i%3),1.5,g);}
+  else if(dec==='star'){Oc('#ffe07a',x,1.5+((i%4)*.35),z,.65+(i%3)*.12,.65,.65,g,true);}
+  else if(dec==='mist'){O('#eef7ff',x,1.4+((i%3)*.5),z,4.2,1.1,3.0,g,true);}
+  else if(dec==='wave'){Cn('#4fd7e8',x,.8,z,1.3,1.9,1.3,g);D('#bff4fa',x,.62,z,1.8,.05,1.8,g,true);}
+  else if(dec==='lava'){R('#3a2a2a',x,.75,z,1.7,1.5,1.7,g);Cn('#ff7a3d',x,1.1,z,.7,1.6,.7,g,true);}
+  else if(dec==='jade'){Oc('#3ec28a',x,1.4,z,.85,1.7,.85,g);Oc('#8ff0b6',x+.4,.9,z+.3,.45,.9,.45,g);}
+  else if(dec==='storm'){Cn('#7f8b9a',x,2.2,z,1.3,3.8,1.3,g);Oc('#9fd7ff',x+.2,3.9,z,.4,.6,.4,g,true);}
+  else if(dec==='crystal'){Oc('#7ee8ef',x,1.4,z,1.0,2.1,1.0,g);Oc('#c7fbff',x-.5,.9,z+.4,.5,1.0,.5,g,true);}
+  else if(dec==='shadow'){Cn('#4a4160',x,1.9,z,1.5,3.5,1.5,g);O('#9a6ad8',x,3.6,z,.5,.7,.5,g,true);}
+  else if(dec==='divine'){D('#ffd76a',x,.7,z,1.0,2.8,1.0,g);O('#fff0c4',x,2.5,z,.7,.9,.7,g,true);}
+  else {palm(l.x+x,l.z+z,.85+((i*13)%5)/10);}
+ }
+ if(dec==='lava')O('#ff8a4a',0,-.01,0,l.rx*1.2,.06,l.rz*1.2,g,true);
+ if(dec==='crystal'||dec==='divine')O(l.accent,0,-.02,0,l.rx*1.5,.05,l.rz*1.5,g,true);
+}
+for(const l of land)decorateIsland(l);
+function person(g,shirt,hat='#e5b967',opt={}){
+ opt=opt||{};
+ const limbs=[];const skin=opt.skin||'#ba8054',pants=opt.pants||'#284b56';
  B(shirt,0,1.03,0,.56,.57,.33,g);B('#f0c76f',0,.82,.175,.3,.09,.035,g);
+ if(opt.apron)B(opt.apron,0,1.0,-.19,.42,.46,.05,g);
+ if(opt.sash){const s=B(opt.sash,0,1.15,0,.6,.1,.36,g);s.rotation.z=.5;}
  const head=new T.Group();head.position.y=1.48;g.add(head);B(skin,0,0,0,.35,.35,.32,head);
  const eyes=[],brows=[];for(const side of [-1,1]){eyes.push(B('#263544',side*.077,.045,-.167,.039,.043,.019,head));brows.push(B('#603f35',side*.078,.092,-.168,.055,.015,.018,head));}
  B('#d99c68',0,-.013,-.178,.043,.056,.039,head);const mouth=B('#743e38',0,-.077,-.165,.095,.019,.025,head);g.userData.face={head,eyes,brows,mouth};
- D(hat,0,1.65,0,.7,.105,.64,g);D(hat,0,1.75,0,.46,.17,.43,g);B('#795739',0,1.7,.21,.36,.07,.03,g);
+ if(opt.glasses){for(const side of [-1,1])B('#1d2b33',side*.077,.045,-.185,.085,.055,.015,head);B('#1d2b33',0,.045,-.185,.05,.014,.012,head);}
+ if(opt.beard)B('#5a3d2f',0,-.115,-.155,.24,.1,.05,head);
+ const ht=opt.hat||'straw';
+ if(ht==='straw'||ht==='wide'){D(hat,0,1.65,0,ht==='wide'?1.05:.7,.105,ht==='wide'?1.0:.64,g);D(hat,0,1.76,0,.46,.17,.43,g);B('#795739',0,1.7,.21,.36,.07,.03,g);}
+ else if(ht==='cap'){D(hat,0,1.66,0,.62,.13,.58,g);B(hat,0,1.63,.24,.42,.05,.3,g);}
+ else if(ht==='peci'){B('#1c2a3a',0,1.72,0,.42,.22,.4,g);B('#d9b35a',0,1.66,0,.44,.04,.42,g);}
+ else if(ht==='helmet'){O(hat,0,1.66,0,.62,.34,.6,g);B('#fff2b0',0,1.62,-.24,.16,.12,.08,g);}
+ else if(ht==='scarf'){O(hat,0,1.55,0,.56,.5,.5,g);B(hat,0,1.28,-.14,.5,.5,.2,g);}
+ else if(ht==='bun'){O('#2a2320',0,1.68,.08,.4,.26,.38,g);}
+ if(opt.basket){const bs=new T.Group();bs.position.set(-.42,.95,.05);B('#b98a52',0,0,0,.46,.4,.4,bs);B('#e0b678',0,.2,0,.5,.06,.44,bs);g.add(bs);}
  for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.14,.73,0);g.add(leg);B(pants,0,-.245,0,.19,.48,.22,leg);B('#634437',0,-.6,-.065,.21,.19,.31,leg);limbs.push(leg);
   const arm=new T.Group();arm.position.set(side*.34,1.28,0);g.add(arm);B(shirt,0,-.12,0,.18,.25,.21,arm);B(skin,0,-.33,0,.14,.23,.16,arm);limbs.push(arm);}
  return limbs;}
-const npcs=[['nelayan','Pak Arif',-2.5,-15.2,'#4d9f9b','"Tunggu kail bergoyang, lalu tarik cepat!"'],['quest','Kepala Desa',-1.7,-2.7,'#c26f4e','"Selamat datang! Ada pekerjaan untukmu."'],['rod','Pak Wayan',-5,.2,'#498d8c','"Butuh joran atau umpan lebih bagus?"'],['market','Bu Sari',1,3.2,'#bb7f73','"Saya membeli ikan dan hasil tambang."'],['general','Mbak Rani',7,1.2,'#b79642','"Bekal dan perahu tersedia di sini."'],['mine','Pak Jaya',13,4.3,'#6e8296','"Beliung kuat mempercepat tambang."']].concat(land.slice(1).flatMap(l=>[['rod',['','Nila','Damar','Intan','Ratih','Jaka','Mira','Sekar','Rangga','Adit','Aksa','Sinta'][l.id],l.x-3.4,l.z-2.87,l.green,'Joran pulau ini memiliki bonus lebih besar.'],['mine',['','Bima','Jati','Surya','Bayu','Andi','Rendra','Arta','Tegar','Hana','Dira','Agung'][l.id],l.x+3.4,l.z-2.87,'#a35c61','Beliung lokal cocok untuk mineral di sini.'],['market',['','Ayu','Raka','Tari','Citra','Melati','Maya','Rini','Sari','Lia','Nada','Dewi'][l.id],l.x+1.8,l.z+3,'#a46d87','Saya beli hasil dari pulau mana pun.']])).map(([role,name,x,z,shirt,dialog],index)=>{
- const island=islandAt(x,z)?.id||0,g=group(x,ground(x,z),z);const limbs=person(g,shirt);const marker=R(role==='quest'?'#ffe073':'#83ead6',0,2.16,0,.19,.26,.19,g,true);
- label(`${name} \u00b7 ${{quest:'Kepala Desa',rod:'Ahli Joran',mine:'Ahli Beliung',market:'Pedagang',general:'Perlengkapan',nelayan:'Nelayan'}[role]}`,x,(ground(x,z)??.65)+2.52,z);return {role,name,x,z,g,limbs,dialog,marker,index,island};});
-//Tambang regions
-const regions=[{name:'Tambang Kelapa',x:10,z:10,level:1,r:0,island:0},...land.slice(1).map(l=>({name:'Tambang '+l.name.slice(6),x:l.x-1,z:l.z+4.4,level:mineLevels[l.id],r:Math.min(8,3+l.id),island:l.id}))];
-for(const area of regions){const {x,z,r}=area;R('#779080',x+1,1.8,z+2.4,7.4,6.5,6);R('#647f76',x-2,2.5,z+2.5,7,8.4,6.2);R('#96a39a',x+3,1.7,z+3.8,6.6,5.5,6);
- B('#243b3d',x,1.62,z+.15,2.35,2.01,.36);B('#92684e',x,2.73,z-.1,2.77,.25,.35);for(const s of [-1,1])B('#92684e',x+s*1.23,1.62,z-.1,.26,2.3,.35);
+function npcPerson(g,role,shirt,island,index){
+ const skinTones=['#ba8054','#c99268','#a16c46','#d7a377'];
+ const opt={skin:skinTones[(index+island)%4]};
+ if(role==='nelayan'){opt.hat='wide';opt.beard=true;}
+ else if(role==='quest'){opt.hat='peci';opt.sash='#e6c24a';}
+ else if(role==='rod'){opt.hat='cap';opt.glasses=true;}
+ else if(role==='market'){opt.hat='scarf';opt.apron='#e8dcc0';opt.basket=true;}
+ else if(role==='general'){opt.hat='bun';opt.apron='#d9e7ef';}
+ else if(role==='mine'){opt.hat='helmet';opt.beard=true;}
+ else{opt.hat='cap';}
+ const hatColor=island%3===1?'#ffb27a':island%3===2?'#9fd7ff':'#e5b967';
+ const limbs=person(g,shirt,hatColor,opt);
+ if(role==='rod'||role==='nelayan'){const rd=new T.Group();rd.position.set(.44,1.25,.1);rd.rotation.z=-.35;B('#7d5a3c',0,.9,0,.05,.05,1.9,rd);B('#d9c08a',0,1.85,.1,.03,.03,.24,rd);g.add(rd);}
+ if(role==='mine'){const pk=new T.Group();pk.position.set(.44,1.2,.1);pk.rotation.z=.4;B('#7d5a3c',0,.7,0,.05,.05,1.5,pk);B('#b8c4cc',0,1.45,.1,.5,.08,.1,pk);g.add(pk);}
+ return limbs;
+}
+const npcNames={quest:'Kepala Desa',rod:'Ahli Joran',mine:'Ahli Beliung',market:'Pedagang',general:'Perlengkapan',nelayan:'Nelayan'};
+const npcNamePool=[['','Nila','Damar','Intan','Ratih','Jaka','Mira','Sekar','Rangga','Adit','Aksa','Sinta'],['','Bima','Jati','Surya','Bayu','Andi','Rendra','Arta','Tegar','Hana','Dira','Agung'],['','Ayu','Raka','Tari','Citra','Melati','Maya','Rini','Sari','Lia','Nada','Dewi']];
+const npcRows=[['nelayan','Pak Arif',-2.5,-15.2,'#3f8f8b','"Tunggu kail bergoyang, lalu tarik cepat!"'],['quest','Kepala Desa',-1.7,-2.7,'#b9613f','"Selamat datang! Ada pekerjaan untukmu."'],['rod','Pak Wayan',-5,.2,'#3f7f86','"Butuh joran atau umpan lebih bagus?"'],['market','Bu Sari',1,3.2,'#b06a70','"Saya membeli ikan dan hasil tambang."'],['general','Mbak Rani',7,1.2,'#a98b34','"Bekal dan perahu tersedia di sini."'],['mine','Pak Jaya',13,4.3,'#5b7385','"Beliung kuat mempercepat tambang."']].concat(land.slice(1).flatMap(l=>[
+ ['rod',npcNamePool[0][l.id],l.x-3.4,l.z-2.87,l.accent,'"Joran pulau ini punya bonus lebih besar."'],
+ ['mine',npcNamePool[1][l.id],l.x+3.4,l.z-2.87,l.accent,'"Beliung lokal cocok untuk mineral di sini."'],
+ ['market',npcNamePool[2][l.id],l.x+1.8,l.z+3,l.accent,'"Saya beli hasil dari pulau mana pun."']]));
+const npcs=npcRows.map(([role,name,x,z,shirt,dialog],index)=>{
+ const island=islandAt(x,z)?.id||0,g=group(x,ground(x,z),z);const limbs=npcPerson(g,role,shirt,island,index);const marker=R(role==='quest'?'#ffe073':role==='market'?'#ffb37a':role==='mine'?'#9fd7ff':'#83ead6',0,2.16,0,.19,.26,.19,g,true);
+ label(name+' \u00b7 '+npcNames[role],x,(ground(x,z)??.65)+2.62,z,false,'npc');return {role,name,x,z,g,limbs,dialog,marker,index,island};});
+//Tambang regions: 6 batu per pulau, tanpa syarat level, respawn 3-5 detik
+const regions=land.map(l=>{
+ const ang=(l.id*1.3)+0.6;
+ const cx=l.x+l.rx*0.30, cz=l.z+l.rz*0.5;
+ const r=Math.min(8,Math.max(1,Math.round(l.id*0.7)));
+ const lv=l.id===0?0:islandLevels[l.id];
+ return {name:'Tambang '+l.name.slice(6),x:cx,z:cz,level:lv,r,island:l.id};
+});
+for(const area of regions){const {x,z,r,island}=area;const l=land[island];
+ R(l.accent,x+1.2,1.6,z+2.6,7.4,5.5,6);R(palettes[island][0],x-2,2.1,z+2.4,6.8,7.2,6.2);R(l.beach,x+3.1,1.5,z+3.4,5.6,4.6,5.6);
+ B(palettes[island][2],x,1.62,z+.15,2.35,2.01,.36);B('#92684e',x,2.73,z-.1,2.77,.25,.35);for(const s of [-1,1])B('#92684e',x+s*1.23,1.62,z-.1,.26,2.3,.35);
  for(let i=0;i<3;i++)R(colors[Math.min(r+1,8)],x+2.3+i*.47,1.08,z-1.1,.42,.86-i*.09,.42);}
 const rocks=[
  'Batu Biasa|3|5|Stone,Clay,Sand;Batu Keras|5|8|Coal,Gravel,Limestone;Batu Retak|8|12|Copper,Tin,Iron',
@@ -240,9 +312,15 @@ const rocks=[
  'Batu Bayang|40|55|Onyx,Obsidian,Voidstone;Batu Void|55|75|Voidstone,Abyss Crystal,Diamond;Batu Abyss|75|100|Abyss Crystal,Voidstone,Dragonstone',
  'Batu Fajar|50|70|Divine Fragment,Reality Shard,Adamantite;Batu Mentari|70|95|Divine Fragment,Reality Shard,Omniscient Core;Batu Nirwana|95|130|Omniscient Core,Reality Shard,Divine Fragment,Absolute Zero Ore'
 ].map(group=>group.split(';').map(row=>{const [name,min,max,items]=row.split('|');return {name,min:+min,max:+max,pool:items.split(',').map(n=>minerals.find(v=>v.name===n))};}));
-const nodes=regions.flatMap((area,k)=>Array.from({length:k===0?6:3},(_,i)=>{
- const x=area.x+((i%3)-1)*2.17,z=area.z-(k===0?Math.floor(i/3)*1.92+.9:Math.floor(i/3)*1.92+.9),g=group(x,ground(x,z)??.66,z),practice=k===0&&i<2,rock=rocks[area.island][i%3];
- R(palettes[area.island][0],0,.49,0,1.53,1.36,1.25,g);const gem=R(colors[area.r],.27,.88,-.18,.43,.51,.44,g);return {area,g,x,z,i,ready:0,gem,ore:null,practice,...rock,boss:false};
+const nodes=regions.flatMap((area,k)=>Array.from({length:6},(_,i)=>{
+ const row=Math.floor(i/3), col=i%3;
+ const x=area.x+(col-1)*2.17, z=area.z-(row*1.92+.9);
+ const g=group(x,ground(x,z)??.66,z);
+ const rock=rocks[area.island][i%3];
+ const baseColor=palettes[area.island][i%3];
+ R(baseColor,0,.49,0,1.53,1.36,1.25,g);
+ const gem=R(colors[area.r],.27,.88,-.18,.43,.51,.44,g);
+ return {area,g,x,z,i,ready:0,gem,ore:null,practice:false,...rock,boss:false,island:area.island,hp:0,full:1,respawnAt:0};
 }));
 const boat=group(4.1,.16,-29.4);
 B('#9d613d',0,0,0,1.7,.24,3.3,boat);R('#bd8650',0,-.08,-.02,1.86,.66,4.65,boat);
@@ -255,8 +333,9 @@ for(const side of [-1,1]){B('#795940',side*1.43,.73,0,.13,1.22,1.41,tank);B('#86
 const tankFish=Array.from({length:12},()=>{const g=new T.Group();tank.add(g);const body=O('#f4c359',0,0,0,.34,.16,.11,g,true);O('#ecad64',-.205,0,0,.135,.13,.06,g,true);O('#233a46',.1,.025,-.053,.045,.045,.033,g,true);return {g,body};});
 const pet=group();R('#e5a05f',0,.13,0,.46,.28,.32,pet);for(const j of [-1,1]){O('#ec8560',j*.25,.17,-.12,.22,.13,.21,pet);O('#243741',j*.1,.25,-.13,.08,.12,.08,pet);}
 const player=group(0,1.01,-29.4),limbs=person(player,'#2d9699');
+const playerTag=label('Player \u00b7 '+(typeof profile!=='undefined'&&profile?profile:'Tamu'),0,3.4,-29.4,false,'player');
 const shadow=D('#176a75',0,1.009,-29.4,.84,.022,.52,scene,true);
 game.T=T;game.scene=scene;game.camera=camera;game.renderer=renderer;game.world=world;game.canvas=canvas;game.hemi=hemi;game.sun=sun;game.land=land;game.solids=solids;game.labels=labels;game.npcs=npcs;game.nodes=nodes;game.regions=regions;game.boat=boat;game.tank=tank;game.tankFish=tankFish;game.pet=pet;game.player=player;game.limbs=limbs;game.shadow=shadow;game.water=water;game.waves=waves;game.nightObjects=nightObjects;game.lamps=lamps;
-game.resize=resize;game.label=label;game.ell=ell;game.islandAt=islandAt;game.dockAt=dockAt;game.dock=dock;game.ground=ground;game.islandOpen=islandOpen;game.labelPoint=labelPoint;game.B=B;game.D=D;game.O=O;game.R=R;game.group=group;game.shape=shape;game.mat=mat;game.box=box;game.disk=disk;game.orb=orb;game.rockGeo=rockGeo;game.log=log;game.palm=palm;
+game.resize=resize;game.label=label;game.ell=ell;game.islandAt=islandAt;game.dockAt=dockAt;game.dock=dock;game.ground=ground;game.islandOpen=islandOpen;game.labelPoint=labelPoint;game.B=B;game.D=D;game.O=O;game.R=R;game.group=group;game.shape=shape;game.mat=mat;game.box=box;game.disk=disk;game.orb=orb;game.rockGeo=rockGeo;game.log=log;game.palm=palm;game.Cn=Cn;game.Oc=Oc;game.islandTheme=islandTheme;game.islandShapes=islandShapes;game.decorateIsland=decorateIsland;
 startSim();
 }

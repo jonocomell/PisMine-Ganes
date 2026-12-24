@@ -1,14 +1,17 @@
 let toastTimer,bubbleTimer,menu='',category='Fish',shopTab='Fishing Shop',near=null,snapshot=null,questTab='Misi';
-const panel=$('panel');
-if(!panel.showModal){panel.showModal=function(){this.setAttribute('open','');this.classList.add('modal-fallback');};panel.close=function(){this.removeAttribute('open');this.classList.remove('modal-fallback');};try{Object.defineProperty(panel,'open',{get(){return this.hasAttribute('open');},configurable:true});}catch{}}
+var panel=window.panel||(window.panel=document.getElementById('panel'));
+if(!panel.showModal){panel.showModal=function(){this.setAttribute('open','');this.classList.add('modal-fallback');};panel.close=function(){this.removeAttribute('open');this.classList.remove('modal-fallback');};try{Object.defineProperty(panel,'open',{get:function(){return this.hasAttribute('open');},configurable:true});}catch(e){}}
 panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.open){event.preventDefault();panel.close();}});
 const priceFmt=n=>'Rp '+Math.floor(n).toLocaleString('id-ID');
 const isSellable=it=>it&&(it.kind==='Fish'||it.kind==='Minerals');
 function applyHud(){const h=state.hud||{showStats:true,showQuest:true,showMinimap:true};const st=document.querySelector('.stats'),q=document.querySelector('.quest'),mm=document.getElementById('minimap');if(st)st.style.display=h.showStats===false?'none':'';if(q)q.style.display=h.showQuest===false?'none':'';if(mm)mm.style.display=h.showMinimap===false?'none':'';}
 const needed=t=>50+t.level*20;
-function save(){if(!profile)return;if(snapshot)snapshot();try{localStorage.setItem(saveKey(),JSON.stringify(state));}catch{$('saveLabel').textContent='Tidak dapat menyimpan';}}
+function save(){if(!profile)return;if(snapshot)snapshot();try{const raw=JSON.stringify(state);if(typeof writeBackup==='function')writeBackup(raw);localStorage.setItem(saveKey(),raw);}catch{$('saveLabel').textContent='Tidak dapat menyimpan';}}
+/* keep progress safe when the tab closes or the phone switches apps */
+window.addEventListener('pagehide',()=>{try{if(profile)save();}catch(err){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{if(profile)save();}catch(err){}}});
 let audio=null;
-function tone(kind){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime,[a,b]=({cast:[410,220],bite:[620,920],hit:[155,75],sell:[420,650],buy:[520,780],level:[510,1020],fanfare:[523,1046],deny:[220,160],gold:[880,1320]})[kind]||[440,440];osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+.13);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.19);osc.connect(g);g.connect(audio.destination);osc.start(t);osc.stop(t+.2);}catch{}}
+function tone(kind){try{if(typeof sfxOn==='function'&&!sfxOn())return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime,[a,b]=({cast:[410,220],bite:[620,920],hit:[155,75],sell:[420,650],buy:[520,780],level:[510,1020],fanfare:[523,1046],deny:[220,160],gold:[880,1320]})[kind]||[440,440];osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+.13);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.19);osc.connect(g);g.connect(audio.destination);osc.start(t);osc.stop(t+.2);}catch{}}
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3600);}
 function say(message){$('bubble').textContent=message;$('bubble').hidden=false;clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>$('bubble').hidden=true,3500);}
 function flash(){const f=$('fade');f.hidden=false;f.style.transition='none';f.style.opacity='.55';requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity='0';setTimeout(()=>f.hidden=true,480);});}
@@ -76,7 +79,9 @@ function renderPanel(){
   if(menu==='diamond'){renderDiamond(body);return;}
   if(menu==='chat'){renderChat(body);return;}
   if(menu==='settings'){
-   block('p','Kualitas grafis',body);chips(body,['Low','Medium','High','Ultra'],graphics,v=>{graphics=state.quality=v;applyGraphics();save();});
+   block('p','Kualitas grafis',body);chips(body,['Performance','Low','Medium','HD','Ultra'],graphics||'Medium',v=>{graphics=state.quality=v;applyGraphics();save();});
+   block('p','Mode kontrol (analog)',body);chips(body,['Dinamis','Klasik','Tap'],({dynamic:'Dinamis',classic:'Klasik',tap:'Tap'})[(state.controls&&state.controls.mode)||'dynamic'],v=>{state.controls={mode:v==='Dinamis'?'dynamic':v==='Klasik'?'classic':'tap'};if(typeof applyControlMode==='function')applyControlMode();save();});
+   block('p','Audio',body);chips(body,[(state.audio&&state.audio.bgm===false?'BGM: Off':'BGM: On'),(state.audio&&state.audio.sfx===false?'SFX: Off':'SFX: On')],'',v=>{state.audio=state.audio||{bgm:true,sfx:true};if(v.indexOf('BGM')===0)state.audio.bgm=state.audio.bgm===false;else state.audio.sfx=state.audio.sfx===false;if(typeof applyAudio==='function')applyAudio();save();renderPanel();});
    block('p',profile?`Akun \u00b7 ${profile}`:'Belum masuk',body);
    block('p','Tampilan HUD',body);
    const hudRow=document.createElement('div');hudRow.className='chips';

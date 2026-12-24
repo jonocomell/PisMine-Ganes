@@ -1,4 +1,4 @@
-# HTML Template Usage Instructions
+# PisMine Template Usage Instructions
 
 ## Technology stack
 
@@ -6,10 +6,10 @@ This project uses native HTML, CSS, and JavaScript with Vite for development and
 
 ## File structure
 
-- `index.html` — page structure and entry point
-- `style.css` — page styles
-- `script.js` — page behavior
-- `public/` — static assets, when needed
+- `index.html` - page structure and entry point
+- `style.css` - page styles
+- `script.js` - page behavior
+- `public/` - static assets, when needed
 
 ## Design workflow
 
@@ -99,3 +99,4 @@ Primary content must be visible on initial render; do not depend on scrolling or
 - Install dependencies: `pnpm install`
 - Start preview: `pnpm run dev`
 - Build: `pnpm run build`
+- Author: GonzHUB

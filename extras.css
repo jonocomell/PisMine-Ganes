@@ -32,7 +32,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   .quest h2{font-size:11px}.quest .goal{font-size:9px;margin:3px 0 4px}.quest-top{margin-bottom:2px}
   .waypoint{font-size:9px;padding:4px 7px}
   .minimap{position:fixed;right:10px;bottom:60px;width:90px;height:90px;border-radius:10px;z-index:5}
-  .joy{display:none!important}
+  .ctl-tap .joy{display:none!important}
+  .touch .mobile{display:block}
   .actions{right:10px;bottom:8px;display:flex!important;gap:8px}
   .actions button{width:42px;height:42px;min-width:0;padding:0;border-radius:50%;font-size:0;background:#102d3eb8;border:1px solid #ffffff55}
   .actions button::after{font-size:10px;font-weight:800}
@@ -43,5 +44,26 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   .label{font-size:8px;padding:2px 5px}.label.island{font-size:10px}
   .event-banner{top:6px;bottom:auto;font-size:9px;padding:4px 10px;max-width:60%}
   .toast{bottom:56px;font-size:11px}.bubble{top:32%;font-size:11px}
-  .touch .mobile{display:block}
+}
+
+/* ---- nametag: NPC vs Player (beda jelas) ---- */
+.label.npc{background:#0d3f4be6;color:#bff3ff;border:1px solid #6be6ff88;border-radius:999px;padding:3px 9px;font-size:10px;letter-spacing:.02em;box-shadow:0 2px 8px #05222c80}
+.label.npc::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#6be6ff;margin-right:5px;vertical-align:middle}
+.label.player{background:#ffcf59f2;color:#102b39;border:1px solid #fff2c2;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900;box-shadow:0 3px 10px #6d4a0080}
+.label.player::before{content:'';display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #102b39;margin-right:5px;vertical-align:middle}
+.label.island{background:#ffe39a;color:#252f30;border:1px solid #fff6cf}
+
+/* ---- control modes ---- */
+.joy{transition:opacity .12s ease}
+.ctl-dynamic .mobile,.ctl-classic .mobile{display:block}
+.ctl-dynamic:not(.touch) .actions,.ctl-classic:not(.touch) .actions{display:none}
+.ctl-dynamic .joy{display:none;position:absolute;left:0;bottom:0;opacity:.92}
+.ctl-dynamic .joy.active{display:block}
+.ctl-classic .joy{display:block;left:21px;bottom:23px}
+.ctl-tap .joy{display:none!important}
+.ctl-tap .hint-sub::after{content:' \00b7 Tap tanah untuk bergerak'}
+.gfx-Performance .glass{backdrop-filter:none;box-shadow:none}
+.gfx-Performance .loading strong{animation:none}
+@media(max-height:500px){
+  .ctl-dynamic .joy.active,.ctl-classic .joy{display:block}
 }
