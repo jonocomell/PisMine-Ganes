@@ -75,7 +75,7 @@ function chooseFish(a){
  const stats=a.stats,deep=a.name==='Laut Dalam',ev=activeEvent(),stats2={};
  let power=state.f.level*.034+stats.luck*.0018+state.bait*.023+Math.min(.65,(a.island||0)*.085)+(deep?.22:0)+(state.pet?.065:0)+weatherPower()+((inCave&&inCave!==0)?.08:0);
  // boss fish
- if(!inCave&&onBoat&&bossNear&&state.bosses?.[bossNear.i]?.fish?.alive){const req=bossReq(bossNear.i,'fish');if(state.f.level>=req.lv&&(byIsland('rod')[bossNear.i]||0)>=req.tier&&repLevel(bossNear.i)>=7){if(Math.random()<.35){return {f:bossFish[bossNear.i],size:3,kg:9+Math.random()*4,boosted:false,boss:b.true,island:bossNear.i,reward:Math.random()};}}}
+ if(!deep&&!inCave&&onBoat&&bossNear&&state.bosses?.[bossNear.i]?.fish?.alive){const req=bossReq(bossNear.i,'fish');if(state.f.level>=req.lv&&(byIsland('rod')[bossNear.i]||0)>=req.tier&&repLevel(bossNear.i)>=req.rep){if(Math.random()<.35){return {f:bossFish[bossNear.i],size:3,kg:9+Math.random()*4,boosted:false,boss:true,island:bossNear.i,reward:Math.random()};}}}
  // exclusive fish
  if(!deep&&!inCave&&a.island!==undefined&&Math.random()<.075){const ex=exclusiveFish[a.island];if(ex)return {f:ex,size:Math.min(6,1+Math.floor(Math.random()*3)),kg:2.4+Math.random()*3.2,boosted:false,island:a.island};}
  // event fish
@@ -149,7 +149,7 @@ function strike(result){
  readVicinity();updateHint();
 }
 function startStrike(node){
- const [tier,lv]=miningReq(node),i=node.area.island,stats=gear('pick');
+ const lv=miningLevel(areaIsland(node)),i=areaIsland(node),stats=gear('pick');
  if(state.m.level<lv){toast(`Tambang di pulau ini butuh Lv. Tambang ${lv}.`);return;}
  if(node.boss&&repLevel(i)<8){toast(`Boss batu butuh reputasi ${islandNames[i].slice(6)} level 8.`);return;}
  if(elapsed-hitAt<.6/(1+stats.speed/100)||stats.special!=='owner'&&!spend(3))return;
@@ -157,7 +157,7 @@ function startStrike(node){
  mini={type:'mine',node,start:elapsed,needle:0,center:.4+Math.random()*.2,width:Math.max(.1,.24-(node.ore.r||0)*.013),stats,dur:node.boss?11:8};
  if(stats.special)strike(2);
 }
-function miningReq(node){if(node.practice)return [0,1];const isl=node.area&&typeof node.area.island==='number'?node.area.island:0;const lv=isl===0?1:Math.max(1,islandLevels[isl]||1);return [0,lv];}
+function areaIsland(node){return node.area?.island??node.island??0;}
 
 /* ---- tap minigame ---- */
 const tapField=$('tapField'),tapButton=$('fishTap'),tapCount=6;
@@ -185,7 +185,7 @@ function readVicinity(){
   if(dist(0,-2)<6.2)fishSpot={x:0,z:-7.4,name:'Kolam Gua '+islandNames[inCave].slice(6),need:0,island:inCave,cave:true};
   if(caveInfo.bossAlive&&dist(0,-4)<6.4)fishSpot&&(fishSpot.boss=true);
   return;}
- if(onBoat){fishSpot={x:pos.x-Math.sin(face)*4.5,z:pos.z-Math.cos(face)*4.5,name:pos.z<-150?'Laut Dalam':'Laut Nusantara',need:pos.z<-150?5:1,island:land.find(l=>l.id&&islandOpen(l)&&ell(pos.x,pos.z,l)<1.8)?.id||0};
+ if(onBoat){const deep=deepSea(pos.x,pos.z);fishSpot={x:pos.x-Math.sin(face)*4.5,z:pos.z-Math.cos(face)*4.5,name:deep?'Laut Dalam':'Laut Nusantara',need:deep?5:1,island:land.find(l=>l.id&&islandOpen(l)&&ell(pos.x,pos.z,l)<1.8)?.id||0};
   if(ground(fishSpot.x,fishSpot.z)!==null){fishSpot.x=pos.x+Math.sin(face)*4.5;fishSpot.z=pos.z+Math.cos(face)*4.5;}
   if(ground(fishSpot.x,fishSpot.z)!==null)fishSpot=null;
   for(let i=0;i<12;i++){const b=state.bosses?.[i]?.fish;if(b?.alive&&bossFishMeshes[i]&&Math.hypot(pos.x-bossFishMeshes[i].g.position.x,pos.z-bossFishMeshes[i].g.position.z)<9){bossNear={i};break;}}
@@ -213,7 +213,7 @@ function updateHint(){
  else if(tunnelObj&&tunnelObj.cave){text=`Masuk gua \u00b7 ${islandNames[tunnelObj.cave].slice(6)}`;sub=`Butuh Lv. ${islandLevels[tunnelObj.cave]+6} \u00b7 dapatkan ikan gua eksklusif`;}
  else if(tunnelObj&&tunnelObj.exit){text='Keluar gua';sub='Kembali ke permukaan';}
  else if(!inCave&&dist(-5,-4.1)<2.15&&!onBoat){text='Buka akuarium';sub='Pamerkan hasil tangkapan';}
- else if(nearestRock){const [tier,lv]=miningReq(nearestRock);text=`Bidik pukulan \u00b7 ${nearestRock.boss?nearestRock.name:nearestRock.practice?'Batu Latihan':inCave?'Batu Gua':nearestRock.name}`;sub=`HP ${nearestRock.hp}/${nearestRock.full}${state.m.level<lv?` \u00b7 Butuh Lv. Tambang ${lv}`:''}`;}
+ else if(nearestRock){const lv=miningLevel(areaIsland(nearestRock));text=`Bidik pukulan \u00b7 ${nearestRock.boss?nearestRock.name:nearestRock.practice?'Batu Latihan':inCave?'Batu Gua':nearestRock.name}`;sub=`HP ${nearestRock.hp}/${nearestRock.full} \u00b7 ${lv?`Tambang Lv. ${lv}`:'Tanpa syarat level'}`;}
  else if(fishSpot){text='Lempar kail';sub=(onBoat?'B untuk turun dekat tepian':inCave?'Mancing di kolam gua':dist(boat.position.x,boat.position.z)<4.1?'B untuk naik perahu':`Pancing di ${fishSpot.name}`)+(bossNear?' \u00b7 Boss ikan di dekatmu!':'');}
  else{text='Lihat arah';sub=touch?'Geser dunia untuk kamera \u00b7 cari tepian air':'WASD \u00b7 Shift lari \u00b7 Spasi lompat \u00b7 seret kamera';}
  $('hint').textContent=text;$('hintSub').textContent=sub;$('action').classList.toggle('hot',hot);
@@ -451,7 +451,7 @@ window.addEventListener('click',function(e){const b=e.target&&e.target.closest?e
 /* ---- movement ---- */
 function canWalk(x,z){
  if(inCave){return Math.hypot(x,z+.6)<14.4&&Math.hypot(x,z+.2)>2.2;}
- return Math.abs(x)<140&&z>-155&&z<60&&(!onBoat||state.ship||(z>=-150&&Math.abs(x)<=140))&&!blocked(x,z,onBoat)&&(onBoat?ground(x,z)===null:ground(x,z)!==null&&(dist(boat.position.x,boat.position.z)>1||Math.hypot(x-boat.position.x,z-boat.position.z)>.85));
+ return Math.abs(x)<seaBounds.halfWidth&&z>seaBounds.north&&z<seaBounds.south&&(!onBoat||state.ship||!deepSea(x,z))&&!blocked(x,z,onBoat)&&(onBoat?ground(x,z)===null:ground(x,z)!==null&&(dist(boat.position.x,boat.position.z)>1||Math.hypot(x-boat.position.x,z-boat.position.z)>.85));
 }
 function move(dt){
  if(panel.open)return;
@@ -486,11 +486,11 @@ function weatherAt(){if(inCave)return 'Cerah';return weatherCycle[Math.floor(ela
 /* ---- minimap ---- */
 const mm=$('minimap'),mctx=mm.getContext('2d');
 function drawMinimap(){
- const size=mm.width,S=size/300,ox=size/2,oy=size*.44,X=x=>ox+x*S,Z=z=>oy+z*S;
+ const size=mm.width,S=(size-14)/(2*seaBounds.halfWidth),ox=size/2,oy=size/2-(seaBounds.north+seaBounds.south)*S/2,X=x=>ox+x*S,Z=z=>oy+z*S;
  mctx.clearRect(0,0,size,size);mctx.fillStyle='rgba(10,40,55,.92)';mctx.beginPath();mctx.roundRect(0,0,size,size,12);mctx.fill();
  mctx.fillStyle='#124b63';mctx.beginPath();mctx.arc(X(0),Z(-160),9,0,7);mctx.fill();
  mctx.fillStyle='rgba(60,160,190,.35)';mctx.beginPath();mctx.arc(X(0),Z(-160),16,0,7);mctx.fill();
- for(const l of land){mctx.fillStyle=l.id===0?'#ffd66e':state.unlocked.includes(l.id)?'#67e0b6':'#5d7f8c';mctx.beginPath();mctx.arc(X(l.x),Z(l.z),l.id===0?5:4,0,7);mctx.fill();
+ for(const l of land){const unlocked=l.id===0||state.unlocked.includes(l.id);mctx.fillStyle=unlocked?l.accent:'#5d7f8c';mctx.beginPath();mctx.ellipse(X(l.x),Z(l.z),l.rx*S,l.rz*S,0,0,2*Math.PI);mctx.fill();
   if(l.id===0||l.id===state.waypoint){mctx.fillStyle='#eaf6f8';mctx.font='700 8px system-ui';mctx.fillText(l.name.slice(6),X(l.x)+6,Z(l.z)+3);}}
  mctx.fillStyle='#f5d76e';for(const n of npcs){if(n.island&&!state.unlocked.includes(n.island))continue;mctx.fillRect(X(n.x)-1,Z(n.z)-1,2,2);}
  mctx.fillStyle='#b9c7cf';for(const n of nodes){if(n.ready)continue;const isl=n.area.island;if(isl&&!state.unlocked.includes(isl))continue;mctx.fillRect(X(n.x)-1,Z(n.z)-1,2,2);}
@@ -621,4 +621,4 @@ requestAnimationFrame(frame);
 }
 
 
-if(window.THREE)boot();else if($('threeCdn')){$('threeCdn').addEventListener('load',boot,{once:true});$('threeCdn').addEventListener('error',()=>loadFailure('CDN Three.js tidak dapat dijangkau.'),{once:true});}else loadFailure('Three.js tidak dapat dimuat.');
+if(window.pisMineLoadError||!window.THREE)loadFailure(window.pisMineLoadError||'Three.js tidak dapat dimuat.');else boot();

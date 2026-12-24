@@ -60,21 +60,22 @@
   </form>
 </div>
 <dialog id="panel"><div class="dialog-head"><h2 id="panelTitle"></h2><button class="close" id="close" aria-label="Tutup">X</button></div><div class="dialog-body" id="panelBody"></div></dialog>
-<script async src="./three.min.js?v=5" id="threeCdn"></script>
 <script>
 window.addEventListener('error',function(e){
-  var t=e&&e.target;
-  if(t&&t.tagName==='SCRIPT'&&/game\d|extras|three\.min/.test(t.getAttribute('src')||'')){
-    var tip=document.getElementById('loadTip');
-    if(tip)tip.textContent='Berkas '+(t.getAttribute('src')||'').replace(/^\.\//,'')+' tidak dapat dimuat. Pastikan semua file berada satu folder dengan index.html.';
-  }
+  var t=e.target;
+  if(t&&t.tagName==='SCRIPT')window.pisMineLoadError='Berkas '+t.getAttribute('src')+' tidak dapat dimuat.';
+  else if(e.filename&&/game[1-4]\.js|extras2?\.js/.test(e.filename)&&document.getElementById('loading').hidden===false)window.pisMineLoadError=e.message;
+  else return;
+  document.getElementById('loadTip').textContent=window.pisMineLoadError;
 },true);
 </script>
-<script src="./game1.js?v=5"></script>
-<script src="./game2.js?v=5"></script>
-<script src="./extras.js?v=5"></script>
-<script src="./extras2.js?v=5"></script>
-<script src="./game3.js?v=5"></script>
-<script src="./game4.js?v=5"></script>
+<script src="./three.min.js?v=6"></script>
+<script src="./game1.js?v=6"></script>
+<script src="./game2.js?v=6"></script>
+<script src="./extras.js?v=6"></script>
+<script src="./extras2.js?v=6"></script>
+<script src="./world-art.js?v=6"></script>
+<script src="./game3.js?v=6"></script>
+<script src="./game4.js?v=6"></script>
 </body>
 </html>

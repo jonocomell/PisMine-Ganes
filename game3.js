@@ -2,7 +2,7 @@
 /* ===== game3.js - boot, login wajib, dunia 3D ===== */
 function loadPercent(n,tip){$('loadProgress').value=n;$('loadNumber').textContent=n+'%';if(tip)$('loadTip').textContent=tip;}
 const loadTimeout=setTimeout(()=>loadFailure('Three.js belum termuat. Periksa jaringan dan coba lagi.'),12000);
-function loadFailure(message){clearTimeout(loadTimeout);clearInterval(loadingProgress);$('loadTip').textContent=message;if(!$('loading').querySelector('button')){const retry=snippet('Muat ulang',()=>location.reload());$('loading').append(retry);}}
+function loadFailure(message){clearTimeout(loadTimeout);clearInterval(loadingProgress);const loading=$('loading');loading.hidden=false;$('loadTip').textContent=message;if(!loading.querySelector('button')){const retry=document.createElement('button');retry.className='buy';retry.textContent='Muat ulang';retry.onclick=()=>location.reload();loading.append(retry);}}
 const openedAt=performance.now(),tips=['Cari dermaga untuk melempar kail.','Ketuk lingkaran 1-6 saat menarik ikan.','Diamond dari tambang membuka skin.','Kunjungi pulau lain dengan perahu.'];
 const loadingProgress=setInterval(()=>{const passed=performance.now()-openedAt;loadPercent(Math.min(92,10+Math.floor(passed/75)),tips[Math.floor(passed/1900)%tips.length]);},180);
 
@@ -164,7 +164,7 @@ const B=(...a)=>shape(box,...a), D=(...a)=>shape(disk,...a), O=(...a)=>shape(orb
 function group(x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);scene.add(g);return g;}
 let seed=31415;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;}
 const coords=islandCoords;
-const islandShapes=[[26,24],[18,15],[15,18],[17,16],[16,19],[19,15],[15,17],[18,17],[16,16],[18,15],[15,18],[19,18]];
+const islandShapes=[[34,30],[25,20],[21,25],[23,23],[22,25],[26,20],[22,23],[24,23],[23,21],[24,21],[22,25],[26,25]];
 const islandTheme=[
  {beach:'#f4d39b',accent:'#3fb56b',deco:'palm'},{beach:'#ffe6c4',accent:'#ff8261',deco:'coral'},{beach:'#cdd3d2',accent:'#8fa3aa',deco:'spire'},
  {beach:'#f1e3c8',accent:'#f6cc63',deco:'star'},{beach:'#e8f1fb',accent:'#a9d5ea',deco:'mist'},{beach:'#d9f4f2',accent:'#3fc7e0',deco:'wave'},
@@ -184,7 +184,8 @@ const islandOpen=l=>!l||state.unlocked.includes(l.id)||Math.max(state.f.level,st
 const nightObjects=group(),lamps=group();O('#fff2cb',-56,25,-100,4.2,4.2,4.2,nightObjects,true);
 for(let i=0;i<40;i++)O('#fff3d8',(rand()-.5)*260,26+rand()*52,-160-rand()*40,.21,.21,.21,nightObjects,true);
 nightObjects.visible=false;lamps.visible=false;
-const water=B('#078da8',0,-.22,-60,315,.36,315,scene,true);
+const seaDepth=seaBounds.south-seaBounds.north;
+const water=B('#078da8',0,-.22,(seaBounds.south+seaBounds.north)/2,seaBounds.halfWidth*2+12,.36,seaDepth+12,scene,true);
 const dockY=.91;
 for(const l of land){D('#56c7c4',l.x,-.055,l.z,l.rx*2.32,.08,l.rz*2.32,scene,true);D(l.accent,l.x,-.02,l.z,l.rx*2.16,.06,l.rz*2.16,scene,true);D(l.beach,l.x,.3,l.z,l.rx*2,.68,l.rz*2);D(l.green,l.x,.53,l.z+1,l.rx*1.7,.26,l.rz*1.65);label(l.name,l.x,l.id?7:8,l.z,true);
  if(l.id){const z0=l.z+l.rz*0.72, n=Math.round((l.rz+3.2-l.rz*0.72)/.652);for(let i=0;i<n;i++)B(i%2?'#bd8650':'#d3a16c',l.x,dockY,z0+i*.652,2.9,.21,.58);for(const s of [-1,1]){B('#735245',l.x+s*1.45,.88,z0-1,.29,2.49,.29);B('#e5bb83',l.x+s*1.45,2.14,z0-1,.34,.12,.34);}}
@@ -238,7 +239,8 @@ function decorateIsland(l){
  if(dec==='lava')O('#ff8a4a',0,-.01,0,l.rx*1.2,.06,l.rz*1.2,g,true);
  if(dec==='crystal'||dec==='divine')O(l.accent,0,-.02,0,l.rx*1.5,.05,l.rz*1.5,g,true);
 }
-for(const l of land)decorateIsland(l);
+function ring(color,x,y,z,radius,tube,parent,flat){const mesh=new T.Mesh(new T.TorusGeometry(radius,tube,6,32),mat(color,flat));mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
+for(const l of land){decorateIsland(l);buildLandmark(l,{group,solid,label,B,D,O,R,Cn,Oc,palm,ring});}
 function person(g,shirt,hat='#e5b967',opt={}){
  opt=opt||{};
  const limbs=[];const skin=opt.skin||'#ba8054',pants=opt.pants||'#284b56';
@@ -322,7 +324,7 @@ const nodes=regions.flatMap((area,k)=>Array.from({length:6},(_,i)=>{
  const gem=R(colors[area.r],.27,.88,-.18,.43,.51,.44,g);
  return {area,g,x,z,i,ready:0,gem,ore:null,practice:false,...rock,boss:false,island:area.island,hp:0,full:1,respawnAt:0};
 }));
-const boat=group(4.1,.16,-29.4);
+const boat=group(4.25,.16,-32.8);
 B('#9d613d',0,0,0,1.7,.24,3.3,boat);R('#bd8650',0,-.08,-.02,1.86,.66,4.65,boat);
 for(const s of [-1,1]){B('#e2af73',s*.83,.32,.05,.19,.27,3.37,boat);B('#bc8a5b',s*.52,.24,-1.74,.16,.16,.67,boat).rotation.y=-s*.64;}
 for(const z of [-.91,.5,1.24])B('#d1a368',0,.19,z,1.51,.13,.28,boat);

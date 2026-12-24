@@ -1,6 +1,4 @@
 let toastTimer,bubbleTimer,menu='',category='Fish',shopTab='Fishing Shop',near=null,snapshot=null,questTab='Misi';
-var panel=window.panel||(window.panel=document.getElementById('panel'));
-if(!panel.showModal){panel.showModal=function(){this.setAttribute('open','');this.classList.add('modal-fallback');};panel.close=function(){this.removeAttribute('open');this.classList.remove('modal-fallback');};try{Object.defineProperty(panel,'open',{get:function(){return this.hasAttribute('open');},configurable:true});}catch(e){}}
 panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.open){event.preventDefault();panel.close();}});
 const priceFmt=n=>'Rp '+Math.floor(n).toLocaleString('id-ID');
 const isSellable=it=>it&&(it.kind==='Fish'||it.kind==='Minerals');
